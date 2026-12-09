@@ -45,6 +45,7 @@ fn runtime(dir: &TempDir, config: AppConfig) -> Arc<Runtime> {
             api_key_override: None,
             fallback_override: None,
             default_fallback: "gpt-6-sol".into(),
+            max_body_bytes_override: None,
         },
     ))
 }
@@ -365,6 +366,7 @@ async fn native_model_overrides_and_fallback_apply_to_the_next_snapshot() {
             api_key_override: None,
             fallback_override: None,
             default_fallback: "gpt-6-sol".into(),
+            max_body_bytes_override: None,
         },
     ));
     let config = AppConfig {

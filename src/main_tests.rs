@@ -103,6 +103,18 @@ fn parses_comma_separated_cli_bind_addresses() {
 }
 
 #[test]
+fn parses_and_validates_serve_max_body_bytes() {
+    let cli = Cli::try_parse_from(["rotom", "serve", "--max-body-bytes", "10485760"]).unwrap();
+    let Command::Serve { max_body_bytes, .. } = cli.command else {
+        panic!("expected serve command");
+    };
+    assert_eq!(max_body_bytes, Some(10_485_760));
+
+    let zero = Cli::try_parse_from(["rotom", "serve", "--max-body-bytes", "0"]);
+    assert!(zero.is_err());
+}
+
+#[test]
 fn parses_bind_cidr_membership() {
     let cidr = Ipv4Cidr::parse("192.168.1.0/24").unwrap();
 
