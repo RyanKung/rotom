@@ -60,6 +60,7 @@ fn resolve_daemon_install_options(
         verbosity,
         provider: effective_provider,
         model_fallback: options.model_fallback,
+        max_body_bytes: options.max_body_bytes,
     })
 }
 
@@ -121,6 +122,7 @@ fn configure(store: &AppConfigStore) -> Result<()> {
         models: existing.models,
         forwards: existing.forwards,
         provider: Some(provider),
+        max_body_bytes: existing.max_body_bytes,
     };
     store.save(&config)?;
     println!("saved runtime config to {}", store.path().display());

@@ -28,6 +28,10 @@ pub struct DaemonInstallOptions {
     ///
     /// `None` leaves config and built-in fallback resolution to each service start.
     pub model_fallback: Option<String>,
+    /// Explicit CLI or environment maximum HTTP request body size in bytes.
+    ///
+    /// `None` leaves config and built-in limit resolution to each service start.
+    pub max_body_bytes: Option<usize>,
 }
 
 /// Installs the daemon service definition for the current platform.
@@ -313,6 +317,10 @@ fn serve_args(options: &DaemonInstallOptions) -> Vec<String> {
     if let Some(model_fallback) = &options.model_fallback {
         args.push("--model-fallback".to_owned());
         args.push(model_fallback.clone());
+    }
+    if let Some(max_body_bytes) = options.max_body_bytes {
+        args.push("--max-body-bytes".to_owned());
+        args.push(max_body_bytes.to_string());
     }
     args
 }
@@ -739,6 +747,7 @@ mod tests {
             verbosity: 2,
             provider: None,
             model_fallback: Some("gpt-5.5".into()),
+            max_body_bytes: None,
         }
     }
 
@@ -774,6 +783,15 @@ mod tests {
             !serve_args(&runtime_defaults)
                 .iter()
                 .any(|arg| arg == "--model-fallback")
+        );
+        let with_limit = DaemonInstallOptions {
+            max_body_bytes: Some(16_777_216),
+            ..options()
+        };
+        assert!(
+            serve_args(&with_limit)
+                .windows(2)
+                .any(|pair| pair == ["--max-body-bytes", "16777216"])
         );
         assert!(
             !launchd_plist(&runtime_defaults, Path::new("/tmp/rotom"), None)

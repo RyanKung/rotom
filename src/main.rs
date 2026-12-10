@@ -24,7 +24,7 @@ use rotom::{
         parse_kiro_authorization_callback,
     },
     server::{
-        AppState, UpstreamState,
+        AppState, DEFAULT_MAX_BODY_BYTES, UpstreamState,
         reload::{ReloadSettings, serve_reloadable},
         resolve_model_list_for_upstreams,
     },
@@ -89,6 +89,7 @@ Environment:
   ROTOM_API_KEY          Optional local API key for server endpoints
   ROTOM_PROVIDER         Upstream provider: codex, grok, kiro, or vercel
   ROTOM_MODEL_FALLBACK   Fallback for unsupported Anthropic model ids
+  ROTOM_MAX_BODY_BYTES   Maximum HTTP request body size in bytes (default: 67108864)
   ROTOM_AUTH_FILE        Override the credential file path
   ROTOM_HOME             Override the default config home
   AI_GATEWAY_API_KEY     Default key when logging in to Vercel AI Gateway
@@ -204,6 +205,14 @@ enum Command {
             help = "Fallback model for unsupported Anthropic model ids such as claude-sonnet-*"
         )]
         model_fallback: Option<String>,
+        #[arg(
+            long,
+            env = "ROTOM_MAX_BODY_BYTES",
+            value_name = "BYTES",
+            value_parser = parse_positive_usize,
+            help = "Maximum HTTP request body size in bytes (default: 64 MiB)"
+        )]
+        max_body_bytes: Option<usize>,
     },
     #[command(
         about = "Refresh saved provider credentials",
@@ -396,6 +405,24 @@ struct DaemonInstallCliOptions {
         help = "Fallback model for unsupported Anthropic model ids such as claude-sonnet-*"
     )]
     model_fallback: Option<String>,
+    #[arg(
+        long,
+        env = "ROTOM_MAX_BODY_BYTES",
+        value_name = "BYTES",
+        value_parser = parse_positive_usize,
+        help = "Maximum HTTP request body size in bytes (default: 64 MiB)"
+    )]
+    max_body_bytes: Option<usize>,
+}
+
+fn parse_positive_usize(value: &str) -> std::result::Result<usize, String> {
+    let parsed = value
+        .parse::<usize>()
+        .map_err(|error| format!("invalid byte limit `{value}`: {error}"))?;
+    if parsed == 0 {
+        return Err("max body bytes must be greater than zero".to_owned());
+    }
+    Ok(parsed)
 }
 
 #[tokio::main]
@@ -426,6 +453,7 @@ async fn run(cli: Cli) -> Result<()> {
             api_key,
             provider,
             model_fallback,
+            max_body_bytes,
         } => {
             serve_command(
                 bind,
@@ -433,6 +461,7 @@ async fn run(cli: Cli) -> Result<()> {
                 api_key,
                 provider,
                 model_fallback,
+                max_body_bytes,
                 log_level,
             )
             .await

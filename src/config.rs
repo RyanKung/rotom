@@ -186,6 +186,9 @@ pub struct AppConfig {
     /// Default upstream credential provider used by `serve` and `daemon install`.
     #[serde(default)]
     pub provider: Option<Provider>,
+    /// Maximum HTTP request body size in bytes accepted by the local server.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_body_bytes: Option<usize>,
 }
 
 /// Reads provider model overrides while accepting an empty array from older config files.
@@ -575,6 +578,7 @@ mod tests {
             forwards: BTreeMap::new(),
             models: BTreeMap::from([(Provider::Grok, vec!["grok-custom".into()])]),
             provider: Some(Provider::Codex),
+            max_body_bytes: None,
         }
     }
 

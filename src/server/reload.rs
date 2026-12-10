@@ -51,6 +51,9 @@ pub enum ReloadError {
         "local API key must contain only printable ASCII characters and must not end with a space"
     )]
     InvalidApiKey,
+    /// Maximum request body size must allow non-empty payloads.
+    #[error("max_body_bytes must be greater than zero")]
+    InvalidMaxBodyBytes,
     /// No candidate was committed within the preparation deadline.
     #[error("reload preparation timed out; old configuration retained")]
     PreparationTimeout,
@@ -85,6 +88,8 @@ pub struct ReloadSettings {
     pub fallback_override: Option<String>,
     /// Built-in fallback when neither the file nor startup options specify one.
     pub default_fallback: String,
+    /// Explicit CLI/environment body size limit, which takes precedence over the file.
+    pub max_body_bytes_override: Option<usize>,
 }
 
 #[cfg(any(unix, test))]
@@ -141,6 +146,11 @@ impl Runtime {
             .small_model_fallback
             .clone()
             .filter(|value| !value.trim().is_empty());
+        let max_body_bytes = self
+            .settings
+            .max_body_bytes_override
+            .or(config.max_body_bytes)
+            .unwrap_or(super::DEFAULT_MAX_BODY_BYTES);
         let mut candidate = AppState::new_multi_with_forwards(
             self.base.upstreams.as_ref().clone(),
             api_key,
@@ -150,7 +160,8 @@ impl Runtime {
             config.forwards,
         )?
         .with_small_model_fallback(small_fallback)
-        .with_model_windows(config.model_windows);
+        .with_model_windows(config.model_windows)
+        .with_max_body_bytes(max_body_bytes);
         candidate.responses = self.base.responses.clone();
         candidate.batches = self.base.batches.clone();
         Ok(candidate)
@@ -183,6 +194,9 @@ fn validate_reload(startup: &AppConfig, next: &AppConfig) -> Result<()> {
     }
     if next.model_windows.values().any(|&window| window == 0) {
         return Err(ReloadError::InvalidModelId.into());
+    }
+    if next.max_body_bytes == Some(0) {
+        return Err(ReloadError::InvalidMaxBodyBytes.into());
     }
     if next
         .api_key
