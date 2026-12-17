@@ -118,7 +118,7 @@ Gateway discovery. The resulting upstream model IDs must be accepted by that
 provider. Restart a running daemon after editing config.
 Running `rotom config` preserves existing model overrides.
 
-Common ids include `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`,
+Common ids include `gpt-6.3-astra`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6.1-terra`, `gpt-6-luna`,
 `grok-4.7`, Kiro's `claude-haiku-5.5`, `kiro/kimi-k3`, and `kiro/gpt-5.6-sol`,
 and Vercel AI Gateway ids like `openai/gpt-6.1-terra`,
 `anthropic/claude-fable-5.1`, `google/gemini-4-argon`, `mistral/mistral-large-4`, or

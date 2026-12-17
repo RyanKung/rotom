@@ -1041,7 +1041,7 @@ dependencies = [
 
 [[package]]
 name = "rotom"
-version = "1.5.26"
+version = "1.5.27"
 dependencies = [
  "async-stream",
  "axum",
