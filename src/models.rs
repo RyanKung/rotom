@@ -7,6 +7,7 @@ use std::collections::HashSet;
 
 /// Default OpenAI-compatible model identifiers exposed by the project.
 pub const OPENCLAW_CODEX_MODELS: &[&str] = &[
+    "gpt-6.3-astra",
     "gpt-6-astra",
     "gpt-6.1-sol",
     "gpt-6.1-terra",
@@ -59,6 +60,8 @@ pub const KIRO_MODELS: &[&str] = &[
 
 /// Default Vercel AI Gateway model identifiers exposed by the project.
 pub const VERCEL_MODELS: &[&str] = &[
+    "openai/gpt-6.3-astra",
+    "openai/gpt-6.3-astra-fast",
     "openai/gpt-6-astra",
     "openai/gpt-6.1-sol",
     "openai/gpt-6.1-terra",
@@ -417,7 +420,7 @@ fn codex_family_rank(id: &str) -> Option<u16> {
         return None;
     }
 
-    if id.starts_with("gpt-6-astra") {
+    if (id.starts_with("gpt-6-") || id.starts_with("gpt-6.")) && id.contains("-astra") {
         Some(120)
     } else if id.starts_with("gpt-6.1-sol") {
         Some(110)
@@ -641,6 +644,7 @@ mod tests {
     fn defaults_include_current_codex_models() {
         let ids = resolve_model_ids();
 
+        assert!(ids.iter().any(|id| id == "gpt-6.3-astra"));
         assert!(ids.iter().any(|id| id == "gpt-6-astra"));
         assert!(ids.iter().any(|id| id == "gpt-6.1-sol"));
         assert!(ids.iter().any(|id| id == "gpt-6.1-terra"));
@@ -710,6 +714,8 @@ mod tests {
         assert_eq!(
             ids,
             vec![
+                "openai/gpt-6.3-astra".to_owned(),
+                "openai/gpt-6.3-astra-fast".to_owned(),
                 "openai/gpt-6-astra".to_owned(),
                 "openai/gpt-6.1-sol".to_owned(),
                 "openai/gpt-6.1-terra".to_owned(),
@@ -733,10 +739,10 @@ mod tests {
         assert_eq!(
             highlight_model_ids_for_provider(Provider::Codex, &ids),
             vec![
+                "gpt-6.3-astra".to_owned(),
                 "gpt-6-astra".to_owned(),
                 "gpt-6.1-sol".to_owned(),
                 "gpt-6.1-terra".to_owned(),
-                "gpt-6-sol".to_owned(),
             ]
         );
     }
@@ -789,10 +795,10 @@ mod tests {
         assert_eq!(
             highlight_model_ids_for_provider(Provider::Vercel, &ids),
             vec![
+                "openai/gpt-6.3-astra".to_owned(),
                 "openai/gpt-6-astra".to_owned(),
                 "openai/gpt-6.1-sol".to_owned(),
                 "openai/gpt-6.1-terra".to_owned(),
-                "openai/gpt-6-luna".to_owned(),
             ]
         );
     }
@@ -833,6 +839,7 @@ mod tests {
             provider_for_model("openai-codex/gpt-5.6-luna"),
             Some(Provider::Codex)
         );
+        assert_eq!(provider_for_model("gpt-6.3-astra"), Some(Provider::Codex));
         assert_eq!(provider_for_model("gpt-6-astra"), Some(Provider::Codex));
         assert_eq!(provider_for_model("gpt-6.1-sol"), Some(Provider::Codex));
         assert_eq!(provider_for_model("kiro/auto"), Some(Provider::Kiro));
