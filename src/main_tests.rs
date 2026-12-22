@@ -278,13 +278,14 @@ fn save_provider_credentials(store: &AuthStore, provider: Provider) {
 fn formats_models_grouped_by_provider() {
     let output = format_models(&[Provider::Codex, Provider::Grok, Provider::Vercel], None);
 
-    assert!(output.contains("OpenAI (codex)\n  gpt-6-astra"));
+    assert!(output.contains("OpenAI (codex)\n  gpt-6.3-astra"));
+    assert!(output.contains("  gpt-6.3-astra\n"));
     assert!(output.contains("  gpt-6-astra\n"));
     assert!(output.contains("  gpt-6.1-sol\n"));
     assert!(output.contains("  gpt-6.1-terra\n"));
     assert!(output.contains("  gpt-5.6-sol\n"));
     assert!(output.contains("Grok (grok)\n  grok-4.7"));
-    assert!(output.contains("Vercel AI Gateway (vercel)\n  openai/gpt-6-astra"));
+    assert!(output.contains("Vercel AI Gateway (vercel)\n  openai/gpt-6.3-astra"));
     assert!(output.contains("  typesafe-ai/jev\n"));
     assert!(!output.contains("Kiro (kiro)"));
     assert!(output.contains("\n\nGrok (grok)"));
@@ -307,7 +308,7 @@ fn formats_configured_models_without_changing_other_providers() {
     };
     let output = format_models(&[Provider::Codex, Provider::Grok], Some(&config));
 
-    assert!(output.contains("OpenAI (codex)\n  gpt-6-astra"));
+    assert!(output.contains("OpenAI (codex)\n  gpt-6.3-astra"));
     assert!(output.contains("Grok (grok)\n  grok-new\n"));
     assert!(!output.contains("grok-4.6"));
 }
@@ -419,6 +420,8 @@ fn formats_vercel_models() {
     let output = format_models(&[Provider::Vercel], None);
 
     assert!(output.starts_with("Vercel AI Gateway (vercel)\n"));
+    assert!(output.contains("  openai/gpt-6.3-astra\n"));
+    assert!(output.contains("  openai/gpt-6.3-astra-fast\n"));
     assert!(output.contains("  openai/gpt-6-astra\n"));
     assert!(output.contains("  openai/gpt-6.1-sol\n"));
     assert!(output.contains("  openai/gpt-6.1-terra\n"));
