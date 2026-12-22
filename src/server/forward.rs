@@ -14,8 +14,6 @@ use axum::{
 };
 use serde_json::Value;
 
-const MAX_FORWARD_BODY_BYTES: usize = 2 * 1024 * 1024;
-
 /// Routes declared forward models before typed handlers can alter their payloads.
 pub(super) async fn middleware(
     State(state): State<AppState>,
@@ -29,7 +27,7 @@ pub(super) async fn middleware(
         return error.into_response();
     }
     let (parts, body) = request.into_parts();
-    let Ok(bytes) = to_bytes(body, MAX_FORWARD_BODY_BYTES).await else {
+    let Ok(bytes) = to_bytes(body, state.max_body_bytes).await else {
         return Error::upstream_with_status(
             StatusCode::PAYLOAD_TOO_LARGE,
             "forward request body exceeds the limit or could not be read",

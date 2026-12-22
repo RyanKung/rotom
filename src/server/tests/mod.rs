@@ -881,6 +881,79 @@ async fn wait_for_batch_to_finish(state: AppState, headers: HeaderMap, batch_id:
     panic!("batch did not finish in time");
 }
 
+#[tokio::test]
+async fn responses_route_accepts_payloads_over_2mb_by_default() {
+    use axum::{body::Body, http::Request as HttpRequest};
+    use tower::ServiceExt;
+
+    let temp = TempDir::new().unwrap();
+    let state = test_state(
+        AuthStore::new(temp.path().join("auth.json")),
+        "http://127.0.0.1:1".into(),
+        Some("secret".into()),
+    );
+    let app = router(state);
+    let large_input = "a".repeat(3 * 1024 * 1024);
+    let payload = serde_json::to_vec(&json!({
+        "model": "gpt-test",
+        "input": large_input,
+    }))
+    .unwrap();
+    assert!(payload.len() > 2 * 1024 * 1024);
+
+    // Send with invalid API key so the handler fails fast with 401 AFTER Axum's
+    // Json extractor has already accepted and parsed the >2 MiB request body.
+    let response = app
+        .oneshot(
+            HttpRequest::builder()
+                .method("POST")
+                .uri("/v1/responses")
+                .header("content-type", "application/json")
+                .header("authorization", "Bearer wrong")
+                .body(Body::from(payload))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+}
+
+#[tokio::test]
+async fn responses_route_enforces_configured_max_body_bytes() {
+    use axum::{body::Body, http::Request as HttpRequest};
+    use tower::ServiceExt;
+
+    let temp = TempDir::new().unwrap();
+    let state = test_state(
+        AuthStore::new(temp.path().join("auth.json")),
+        "http://127.0.0.1:1".into(),
+        Some("secret".into()),
+    )
+    .with_max_body_bytes(1024);
+    let app = router(state);
+    let payload = serde_json::to_vec(&json!({
+        "model": "gpt-test",
+        "input": "x".repeat(2048),
+    }))
+    .unwrap();
+
+    let response = app
+        .oneshot(
+            HttpRequest::builder()
+                .method("POST")
+                .uri("/v1/responses")
+                .header("content-type", "application/json")
+                .header("authorization", "Bearer secret")
+                .body(Body::from(payload))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+
+    assert_eq!(response.status(), StatusCode::PAYLOAD_TOO_LARGE);
+}
+
 mod auth_status_messages;
 mod batches_and_replay;
 mod chat_tool_streaming;

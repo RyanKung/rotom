@@ -5,10 +5,18 @@ async fn serve_command(
     api_key: Option<String>,
     provider: Option<String>,
     model_fallback: Option<String>,
+    max_body_bytes: Option<usize>,
     log_level: LogLevel,
 ) -> Result<()> {
     logging::init(log_level)?;
     let config = load_app_config()?;
+    let config_max_body_bytes = config.as_ref().and_then(|item| item.max_body_bytes);
+    if config_max_body_bytes == Some(0) {
+        return Err(Error::config("max_body_bytes must be greater than zero"));
+    }
+    let effective_max_body_bytes = max_body_bytes
+        .or(config_max_body_bytes)
+        .unwrap_or(DEFAULT_MAX_BODY_BYTES);
     let effective_bind = if let Some(bind) = bind {
         bind.into_vec()
     } else {
@@ -21,6 +29,7 @@ async fn serve_command(
         api_key_override: api_key.clone(),
         fallback_override: model_fallback.clone(),
         default_fallback: DEFAULT_MODEL_FALLBACK.to_owned(),
+        max_body_bytes_override: max_body_bytes,
     };
     let effective_api_key =
         api_key.or_else(|| config_string(config.as_ref(), |item| item.api_key.clone()));
@@ -74,7 +83,8 @@ async fn serve_command(
             config.map_or_else(Default::default, |item| item.forwards),
         )?
         .with_small_model_fallback(effective_small_model_fallback)
-        .with_model_windows(effective_model_windows),
+        .with_model_windows(effective_model_windows)
+        .with_max_body_bytes(effective_max_body_bytes),
         reload_settings,
     )
     .await

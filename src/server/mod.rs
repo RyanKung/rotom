@@ -12,7 +12,7 @@ use crate::{
 };
 use axum::{
     Router,
-    extract::Request,
+    extract::{DefaultBodyLimit, Request},
     middleware::{self, Next},
     response::Response,
     routing::{get, post},
@@ -34,6 +34,9 @@ mod store;
 
 pub use auth::authorize;
 
+/// Default maximum HTTP request body size accepted by the local server (64 MiB).
+pub const DEFAULT_MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
+
 /// Shared application state used by all HTTP route handlers.
 #[derive(Clone)]
 pub struct AppState {
@@ -47,6 +50,7 @@ pub struct AppState {
     small_model_fallback: Option<Arc<str>>,
     model_aliases: Arc<BTreeMap<String, String>>,
     model_windows: Arc<BTreeMap<String, u64>>,
+    max_body_bytes: usize,
     responses: store::ResponseStore,
     batches: store::BatchStore,
 }
@@ -144,6 +148,7 @@ impl AppState {
             small_model_fallback: None,
             model_aliases: Arc::new(model_aliases),
             model_windows: Arc::new(BTreeMap::new()),
+            max_body_bytes: DEFAULT_MAX_BODY_BYTES,
             responses: store::ResponseStore::default(),
             batches: store::BatchStore::default(),
         }
@@ -161,6 +166,19 @@ impl AppState {
     pub fn with_model_windows(mut self, model_windows: BTreeMap<String, u64>) -> Self {
         self.model_windows = Arc::new(model_windows);
         self
+    }
+
+    /// Configures the maximum HTTP request body size in bytes.
+    #[must_use]
+    pub const fn with_max_body_bytes(mut self, max_body_bytes: usize) -> Self {
+        self.max_body_bytes = max_body_bytes;
+        self
+    }
+
+    /// Returns the configured maximum HTTP request body size in bytes.
+    #[must_use]
+    pub const fn max_body_bytes(&self) -> usize {
+        self.max_body_bytes
     }
 
     /// Builds state with providers, forwards, or both.
@@ -482,6 +500,7 @@ pub fn router(state: AppState) -> Router {
             state.clone(),
             forward::middleware,
         ))
+        .layer(DefaultBodyLimit::max(state.max_body_bytes))
         .layer(middleware::from_fn(log_request_summary))
         .with_state(state)
 }
